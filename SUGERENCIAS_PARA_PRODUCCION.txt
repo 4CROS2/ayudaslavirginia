@@ -1,0 +1,68 @@
+SUGERENCIAS PARA TERMINAR Y PUBLICAR AYUDAS LA VIRGINIA
+=========================================================
+
+El proyecto actual es un prototipo funcional local. Para convertirlo en una
+aplicación productiva, segura y lista para operar con usuarios reales se
+requiere completar lo siguiente:
+
+1. Backend y base de datos
+   Implementar un servicio backend y una base de datos permanente. Se
+   recomienda Supabase con PostgreSQL para almacenar usuarios, solicitudes,
+   necesidades, compromisos, entregas, evidencias e historial.
+
+2. Autenticación, roles y permisos
+   Incorporar registro, inicio de sesión y recuperación de acceso. Configurar
+   permisos reales para ciudadanos, voluntarios, organizaciones y
+   administradores, validados siempre desde el servidor.
+
+3. Mapa real, GPS y búsqueda de direcciones
+   Integrar un proveedor cartográfico, ubicación GPS, selección de puntos y
+   búsqueda de direcciones. La vista pública debe mostrar ubicaciones
+   aproximadas para proteger a las familias.
+
+4. Almacenamiento seguro de fotografías
+   Permitir cargar evidencias con validación de formato y tamaño, acceso
+   controlado y almacenamiento seguro, por ejemplo Supabase Storage.
+
+5. Notificaciones y recuperación de contraseña
+   Implementar notificaciones sobre cambios de estado, compromisos y entregas,
+   además de un flujo seguro para recuperar contraseñas.
+
+6. Panel administrativo
+   Crear herramientas completas para verificar, asignar, fusionar, rechazar y
+   cerrar solicitudes; administrar usuarios y organizaciones; revisar reportes;
+   consultar estadísticas; y exportar información.
+
+7. Políticas de privacidad y tratamiento de datos
+   Preparar y publicar términos de uso, política de privacidad, autorización de
+   tratamiento de datos y procedimientos para consultar, corregir o eliminar
+   información personal.
+
+8. Dominio, correo y canales oficiales de soporte
+   Definir dominio institucional, correo de soporte, responsables operativos y
+   canales verificables para atender usuarios e incidentes.
+
+9. Material gráfico y contenido para las tiendas
+   Diseñar el icono definitivo, pantalla de inicio, capturas, descripción,
+   palabras clave y textos de publicación. Confirmar oficialmente los colores y
+   símbolos que se utilicen.
+
+10. Cuentas de publicación
+    Contar con una cuenta activa de Apple Developer y una cuenta de Google Play
+    Console a nombre del responsable de la aplicación.
+
+11. Certificados y firma
+    Configurar identificadores, certificados, perfiles de aprovisionamiento y
+    firma de lanzamiento para iOS y Android. Proteger las claves de firma y
+    mantener copias de recuperación.
+
+12. Seguridad, pruebas y copias de respaldo
+    Ejecutar pruebas funcionales, de permisos, privacidad, rendimiento y
+    seguridad. Configurar monitoreo, registro de errores, copias de respaldo y
+    un procedimiento de recuperación ante fallos.
+
+IMPORTANTE
+----------
+El prototipo actual utiliza información demostrativa almacenada en memoria.
+Los cambios se pierden al cerrar la aplicación y no se sincronizan entre
+dispositivos. No debe utilizarse todavía para coordinar emergencias reales.
