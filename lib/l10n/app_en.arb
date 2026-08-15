@@ -1,0 +1,9 @@
+{
+  "@@locale": "en",
+  "@@author": "Yeferson Rivas",
+  "@@last_modified": "15/08/2026",
+  "appTitle": "Virginia Aid",
+  "@appTitle": {
+    "description": "Title of the home appbar"
+  }
+}

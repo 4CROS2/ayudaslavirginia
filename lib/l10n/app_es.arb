@@ -1,0 +1,9 @@
+{
+    "@@locale": "es",
+    "@@author": "Yeferson Rivas",
+    "@@last_modified": "15/08/2026",
+    "appTitle": "Ayudas La Virginia",
+    "@appTitle": {
+        "description": "Titulo del appbar del home"
+    }
+}

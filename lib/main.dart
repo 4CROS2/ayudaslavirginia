@@ -1,12 +1,20 @@
-import 'dart:math' as math;
+import 'package:ayudas_la_virginia/src/feature/app/presentation/page/app.dart';
 import 'package:flutter/material.dart';
+import 'src/feature/app/injection_container.dart';
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeContainer();
+  runApp(const AyudasApp());
+}
 
-void main() => runApp(const AyudasApp());
 
-const green = Color(0xFF087A4B);
-const yellow = Color(0xFFF4C542);
-const ink = Color(0xFF183229);
-const paper = Color(0xFFF5F7F3);
+/*
+
+
+const Color green = Color(0xFF087A4B);
+const Color yellow = Color(0xFFF4C542);
+const Color ink = Color(0xFF183229);
+const Color paper = Color(0xFFF5F7F3);
 
 enum TicketStatus { pending, committed, partial, attended }
 
@@ -27,6 +35,8 @@ class Need {
   int committed;
   int delivered;
   final String unit;
+
+  /// Returns the number of units that are still needed to fulfill the request.
   int get missing => math.max(0, requested - delivered);
 }
 
@@ -43,7 +53,7 @@ class HelpTicket {
     required this.y,
     required this.needs,
     required this.created,
-    this.history = const [],
+    this.history = const <String>[],
   });
   final String code;
   final String sector;
@@ -59,98 +69,6 @@ class HelpTicket {
   List<String> history;
 }
 
-class TicketStore extends ChangeNotifier {
-  final tickets = <HelpTicket>[
-    HelpTicket(
-      code: 'LVR-2026-000123',
-      sector: 'Barrio San Carlos',
-      reference: 'Cerca al parque principal',
-      description:
-          'Familia afectada por daños en la vivienda. Hay dos menores y un adulto mayor.',
-      urgency: Urgency.critical,
-      status: TicketStatus.partial,
-      people: 6,
-      x: .28,
-      y: .38,
-      created: DateTime.now().subtract(const Duration(hours: 2)),
-      needs: [
-        Need('Colchonetas', 'Alojamiento', 6, delivered: 2),
-        Need('Agua potable', 'Alimentos', 12, committed: 6),
-      ],
-      history: [
-        'Solicitud verificada por coordinación',
-        'Entrega parcial: 2 colchonetas',
-      ],
-    ),
-    HelpTicket(
-      code: 'LVR-2026-000124',
-      sector: 'El Progreso',
-      reference: 'Sector de la cancha',
-      description:
-          'Se requieren alimentos y elementos de aseo para cuatro personas.',
-      urgency: Urgency.high,
-      status: TicketStatus.pending,
-      people: 4,
-      x: .67,
-      y: .30,
-      created: DateTime.now().subtract(const Duration(hours: 5)),
-      needs: [
-        Need('Mercados familiares', 'Alimentos', 2),
-        Need('Kits de aseo', 'Aseo', 4),
-      ],
-      history: ['Solicitud creada', 'Ubicación verificada'],
-    ),
-    HelpTicket(
-      code: 'LVR-2026-000125',
-      sector: 'La Playa',
-      reference: 'Zona aproximada protegida',
-      description: 'Adultos mayores necesitan cobijas y valoración médica.',
-      urgency: Urgency.medium,
-      status: TicketStatus.committed,
-      people: 3,
-      x: .55,
-      y: .68,
-      created: DateTime.now().subtract(const Duration(days: 1)),
-      needs: [
-        Need('Cobijas', 'Alojamiento', 3, committed: 3),
-        Need('Valoración médica', 'Salud', 1, committed: 1),
-      ],
-      history: ['Solicitud creada', 'Fundación Manos Unidas asumió la ayuda'],
-    ),
-  ];
-
-  void add(HelpTicket ticket) {
-    tickets.insert(0, ticket);
-    notifyListeners();
-  }
-
-  void commit(HelpTicket ticket) {
-    for (final n in ticket.needs) {
-      n.committed = n.missing;
-    }
-    ticket.status = TicketStatus.committed;
-    ticket.history = [
-      ...ticket.history,
-      'Ayuda comprometida por Voluntario demo',
-    ];
-    notifyListeners();
-  }
-
-  void deliver(HelpTicket ticket) {
-    for (final n in ticket.needs) {
-      if (n.missing > 0) n.delivered += 1;
-    }
-    ticket.status = ticket.needs.every((n) => n.missing == 0)
-        ? TicketStatus.attended
-        : TicketStatus.partial;
-    ticket.history = [
-      ...ticket.history,
-      'Entrega registrada con cantidades verificables',
-    ];
-    notifyListeners();
-  }
-}
-
 class AyudasApp extends StatefulWidget {
   const AyudasApp({super.key});
   @override
@@ -158,10 +76,15 @@ class AyudasApp extends StatefulWidget {
 }
 
 class _AyudasAppState extends State<AyudasApp> {
-  final store = TicketStore();
+  late final AppRouter _router;
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
+  void initState() {
+    super.initState();
+    _router = AppRouter();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
     title: 'Ayudas La Virginia',
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(
@@ -169,7 +92,6 @@ class _AyudasAppState extends State<AyudasApp> {
         brightness: Brightness.light,
       ),
       scaffoldBackgroundColor: paper,
-      useMaterial3: true,
       fontFamily: 'sans',
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
@@ -180,13 +102,12 @@ class _AyudasAppState extends State<AyudasApp> {
         ),
       ),
     ),
-    home: HomeShell(store: store),
+    routerConfig: _router.router,
   );
 }
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.store});
-  final TicketStore store;
+  const HomeShell({super.key});
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -195,8 +116,8 @@ class _HomeShellState extends State<HomeShell> {
   int index = 0;
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      Dashboard(store: widget.store, openList: () => setState(() => index = 2)),
+    final List<Widget> pages = <Widget>[
+      Dashboard(),
       MapScreen(store: widget.store),
       TicketList(store: widget.store),
       ProfileScreen(store: widget.store),
@@ -222,8 +143,8 @@ class _HomeShellState extends State<HomeShell> {
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (i) => setState(() => index = i),
-        destinations: const [
+        onDestinationSelected: (int i) => setState(() => index = i),
+        destinations: const <Widget>[
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
@@ -258,7 +179,7 @@ class PageHeader extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
     child: Row(
-      children: [
+      children: <Widget>[
         Container(
           width: 44,
           height: 44,
@@ -272,7 +193,7 @@ class PageHeader extends StatelessWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            children: <Widget>[
               Text(
                 title,
                 style: const TextStyle(
@@ -291,15 +212,36 @@ class PageHeader extends StatelessWidget {
   );
 }
 
-class Dashboard extends StatelessWidget {
-  const Dashboard({super.key, required this.store, required this.openList});
-  final TicketStore store;
-  final VoidCallback openList;
+class Dashboard extends StatefulWidget {
+  const Dashboard({super.key});
+
+  @override
+  State<Dashboard> createState() => _DashboardState();
+}
+
+class _DashboardState extends State<Dashboard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _animation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOut,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: store,
+    animation: _animation,
     builder: (_, __) => ListView(
-      children: [
+      children: <Widget>[
         const PageHeader(
           'Ayudas La Virginia',
           subtitle: 'Juntos nos levantamos',
@@ -308,14 +250,16 @@ class Dashboard extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [green, Color(0xFF0B9B61)]),
+            gradient: const LinearGradient(
+              colors: <Color>[green, Color(0xFF0B9B61)],
+            ),
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            children: <Widget>[
               const Row(
-                children: [
+                children: <Widget>[
                   Icon(Icons.warning_amber_rounded, color: yellow),
                   SizedBox(width: 8),
                   Text(
@@ -364,7 +308,7 @@ class Dashboard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
-            children: [
+            children: <Widget>[
               Expanded(
                 child: StatCard(
                   '${store.tickets.length}',
@@ -376,7 +320,7 @@ class Dashboard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: StatCard(
-                  '${store.tickets.where((t) => t.status == TicketStatus.partial).length}',
+                  '${store.tickets.where((HelpTicket t) => t.status == TicketStatus.partial).length}',
                   'En proceso',
                   Icons.sync,
                   Colors.orange,
@@ -385,7 +329,7 @@ class Dashboard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: StatCard(
-                  '${store.tickets.where((t) => t.status == TicketStatus.attended).length}',
+                  '${store.tickets.where((HelpTicket t) => t.status == TicketStatus.attended).length}',
                   'Atendidas',
                   Icons.check_circle_outline,
                   Colors.blue,
@@ -398,7 +342,7 @@ class Dashboard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 22, 16, 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
+            children: <Widget>[
               const Text(
                 'Ayudas prioritarias',
                 style: TextStyle(
@@ -413,7 +357,7 @@ class Dashboard extends StatelessWidget {
         ),
         ...store.tickets
             .take(2)
-            .map((t) => TicketCard(ticket: t, store: store)),
+            .map((HelpTicket t) => TicketCard(ticket: t, store: store)),
         const SizedBox(height: 100),
       ],
     ),
@@ -434,7 +378,7 @@ class StatCard extends StatelessWidget {
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+      children: <Widget>[
         Icon(icon, color: color),
         const SizedBox(height: 10),
         Text(
@@ -464,21 +408,21 @@ class _TicketListState extends State<TicketList> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.store,
     builder: (_, __) {
-      final data = widget.store.tickets
+      final List<HelpTicket> data = widget.store.tickets
           .where(
-            (t) =>
+            (HelpTicket t) =>
                 (t.sector.toLowerCase().contains(query.toLowerCase()) ||
                     t.code.toLowerCase().contains(query.toLowerCase())) &&
                 (filter == 'Todas' || statusText(t.status) == filter),
           )
           .toList();
       return Column(
-        children: [
+        children: <Widget>[
           const PageHeader('Solicitudes', subtitle: 'Necesidades registradas'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
-              onChanged: (v) => setState(() => query = v),
+              onChanged: (String v) => setState(() => query = v),
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
                 hintText: 'Buscar código o sector…',
@@ -491,7 +435,7 @@ class _TicketListState extends State<TicketList> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               children:
-                  [
+                  <String>[
                         'Todas',
                         'Pendiente',
                         'Comprometida',
@@ -499,7 +443,7 @@ class _TicketListState extends State<TicketList> {
                         'Atendida',
                       ]
                       .map(
-                        (x) => Padding(
+                        (String x) => Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: ChoiceChip(
                             label: Text(x),
@@ -521,7 +465,10 @@ class _TicketListState extends State<TicketList> {
                 : ListView(
                     padding: const EdgeInsets.only(bottom: 100),
                     children: data
-                        .map((t) => TicketCard(ticket: t, store: widget.store))
+                        .map(
+                          (HelpTicket t) =>
+                              TicketCard(ticket: t, store: widget.store),
+                        )
                         .toList(),
                   ),
           ),
@@ -537,7 +484,7 @@ class TicketCard extends StatelessWidget {
   final TicketStore store;
   @override
   Widget build(BuildContext context) {
-    final color = urgencyColor(ticket.urgency);
+    final Color color = urgencyColor(ticket.urgency);
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 5, 16, 7),
       elevation: 0,
@@ -555,9 +502,9 @@ class TicketCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            children: <Widget>[
               Row(
-                children: [
+                children: <Widget>[
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
@@ -601,7 +548,7 @@ class TicketCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Row(
-                children: [
+                children: <Widget>[
                   const Icon(Icons.people_outline, size: 17),
                   const SizedBox(width: 5),
                   Text('${ticket.people} personas'),
@@ -623,7 +570,7 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
-    children: [
+    children: <Widget>[
       Icon(
         status == TicketStatus.attended ? Icons.check_circle : Icons.timelapse,
         size: 16,
@@ -643,7 +590,7 @@ class MapScreen extends StatelessWidget {
   final TicketStore store;
   @override
   Widget build(BuildContext context) => Column(
-    children: [
+    children: <Widget>[
       const PageHeader(
         'Mapa de ayudas',
         subtitle: 'Ubicaciones públicas aproximadas',
@@ -665,9 +612,9 @@ class MapScreen extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(24),
             child: LayoutBuilder(
-              builder: (context, size) {
-                final pins = store.tickets.map(
-                  (t) => Positioned(
+              builder: (BuildContext context, BoxConstraints size) {
+                final Iterable<Positioned> pins = store.tickets.map(
+                  (HelpTicket t) => Positioned(
                     left: t.x * (size.maxWidth - 52),
                     top: t.y * (size.maxHeight - 60),
                     child: Semantics(
@@ -688,7 +635,7 @@ class MapScreen extends StatelessWidget {
                             color: urgencyColor(t.urgency),
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 4),
-                            boxShadow: const [
+                            boxShadow: const <BoxShadow>[
                               BoxShadow(blurRadius: 8, color: Colors.black26),
                             ],
                           ),
@@ -703,7 +650,7 @@ class MapScreen extends StatelessWidget {
                   ),
                 );
                 return Stack(
-                  children: [
+                  children: <Widget>[
                     CustomPaint(
                       size: Size(size.maxWidth, size.maxHeight),
                       painter: MapPainter(),
@@ -717,7 +664,7 @@ class MapScreen extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(12),
                           child: Row(
-                            children: [
+                            children: <Widget>[
                               const Icon(
                                 Icons.privacy_tip_outlined,
                                 color: green,
@@ -752,7 +699,7 @@ class MapPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFFE6EEE5));
-    final road = Paint()
+    final Paint road = Paint()
       ..color = Colors.white
       ..strokeWidth = 13
       ..style = PaintingStyle.stroke
@@ -783,7 +730,7 @@ class MapPainter extends CustomPainter {
         ),
       road,
     );
-    final river = Paint()
+    final Paint river = Paint()
       ..color = const Color(0xFF9FD9E8)
       ..strokeWidth = 35
       ..style = PaintingStyle.stroke;
@@ -814,7 +761,7 @@ class DetailScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(ticket.code),
-      actions: [
+      actions: <Widget>[
         IconButton(
           onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Enlace listo para compartir.')),
@@ -827,9 +774,9 @@ class DetailScreen extends StatelessWidget {
       animation: store,
       builder: (_, __) => ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-        children: [
+        children: <Widget>[
           Row(
-            children: [
+            children: <Widget>[
               StatusPill(ticket.status),
               const Spacer(),
               Text(
@@ -859,16 +806,16 @@ class DetailScreen extends StatelessWidget {
           const SizedBox(height: 22),
           const SectionTitle('Ayuda solicitada'),
           ...ticket.needs.map(
-            (n) => Card(
+            (Need n) => Card(
               elevation: 0,
               color: Colors.white,
               child: Padding(
                 padding: const EdgeInsets.all(15),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                  children: <Widget>[
                     Row(
-                      children: [
+                      children: <Widget>[
                         Expanded(
                           child: Text(
                             n.name,
@@ -916,7 +863,7 @@ class DetailScreen extends StatelessWidget {
           const SizedBox(height: 18),
           const SectionTitle('Historial'),
           ...ticket.history.reversed.map(
-            (h) => ListTile(
+            (String h) => ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const CircleAvatar(
                 backgroundColor: Color(0xFFE2F1E9),
@@ -944,7 +891,7 @@ class DetailScreen extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
-          children: [
+          children: <Widget>[
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: ticket.status == TicketStatus.attended
@@ -993,8 +940,8 @@ class NewTicketScreen extends StatefulWidget {
 }
 
 class _NewTicketScreenState extends State<NewTicketScreen> {
-  final form = GlobalKey<FormState>();
-  final name = TextEditingController(),
+  final GlobalKey<FormState> form = GlobalKey<FormState>();
+  final TextEditingController name = TextEditingController(),
       phone = TextEditingController(),
       sector = TextEditingController(),
       reference = TextEditingController(),
@@ -1006,7 +953,14 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
   int step = 0;
   @override
   void dispose() {
-    for (final c in [name, phone, sector, reference, description, product]) {
+    for (final TextEditingController c in <TextEditingController>[
+      name,
+      phone,
+      sector,
+      reference,
+      description,
+      product,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -1024,7 +978,10 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
       );
       return;
     }
-    final id = (widget.store.tickets.length + 126).toString().padLeft(6, '0');
+    final String id = (widget.store.tickets.length + 126).toString().padLeft(
+      6,
+      '0',
+    );
     widget.store.add(
       HelpTicket(
         code: 'LVR-2026-$id',
@@ -1037,8 +994,8 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
         x: .42,
         y: .52,
         created: DateTime.now(),
-        needs: [Need(product.text, 'Otros', quantity)],
-        history: ['Solicitud creada y pendiente de verificación'],
+        needs: <Need>[Need(product.text, 'Otros', quantity)],
+        history: <String>['Solicitud creada y pendiente de verificación'],
       ),
     );
     Navigator.pop(context);
@@ -1054,13 +1011,13 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
       key: form,
       child: Stepper(
         currentStep: step,
-        onStepTapped: (i) => setState(() => step = i),
+        onStepTapped: (int i) => setState(() => step = i),
         onStepContinue: step < 2 ? () => setState(() => step++) : save,
         onStepCancel: step > 0 ? () => setState(() => step--) : null,
-        controlsBuilder: (c, d) => Padding(
+        controlsBuilder: (BuildContext c, ControlsDetails d) => Padding(
           padding: const EdgeInsets.only(top: 20),
           child: Row(
-            children: [
+            children: <Widget>[
               FilledButton(
                 onPressed: d.onStepContinue,
                 child: Text(step == 2 ? 'Crear solicitud' : 'Continuar'),
@@ -1074,12 +1031,12 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
             ],
           ),
         ),
-        steps: [
+        steps: <Step>[
           Step(
             title: const Text('Contacto y familia'),
             isActive: step >= 0,
             content: Column(
-              children: [
+              children: <Widget>[
                 TextFormField(
                   controller: name,
                   validator: required,
@@ -1104,10 +1061,10 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
                   ),
                   items: List.generate(
                     15,
-                    (i) =>
+                    (int i) =>
                         DropdownMenuItem(value: i + 1, child: Text('${i + 1}')),
                   ),
-                  onChanged: (v) => people = v!,
+                  onChanged: (int? v) => people = v!,
                 ),
               ],
             ),
@@ -1116,7 +1073,7 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
             title: const Text('Ubicación y situación'),
             isActive: step >= 1,
             content: Column(
-              children: [
+              children: <Widget>[
                 TextFormField(
                   controller: sector,
                   validator: required,
@@ -1142,7 +1099,7 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
                   child: const Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      children: [
+                      children: <Widget>[
                         Icon(Icons.location_pin, color: green, size: 38),
                         Text('Ubicación aproximada seleccionada'),
                       ],
@@ -1164,13 +1121,13 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
                   decoration: const InputDecoration(labelText: 'Urgencia'),
                   items: Urgency.values
                       .map(
-                        (u) => DropdownMenuItem(
+                        (Urgency u) => DropdownMenuItem(
                           value: u,
                           child: Text(urgencyText(u)),
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => urgency = v!,
+                  onChanged: (Urgency? v) => urgency = v!,
                 ),
               ],
             ),
@@ -1179,7 +1136,7 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
             title: const Text('Necesidad y autorización'),
             isActive: step >= 2,
             content: Column(
-              children: [
+              children: <Widget>[
                 TextFormField(
                   controller: product,
                   validator: required,
@@ -1193,16 +1150,16 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
                   decoration: const InputDecoration(labelText: 'Cantidad'),
                   items: List.generate(
                     30,
-                    (i) =>
+                    (int i) =>
                         DropdownMenuItem(value: i + 1, child: Text('${i + 1}')),
                   ),
-                  onChanged: (v) => quantity = v!,
+                  onChanged: (int? v) => quantity = v!,
                 ),
                 const SizedBox(height: 12),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: consent,
-                  onChanged: (v) => setState(() => consent = v!),
+                  onChanged: (bool? v) => setState(() => consent = v!),
                   title: const Text('Autorizo el tratamiento de datos'),
                   subtitle: const Text(
                     'Mi información personal no se mostrará públicamente.',
@@ -1222,12 +1179,12 @@ class ProfileScreen extends StatelessWidget {
   final TicketStore store;
   @override
   Widget build(BuildContext context) => ListView(
-    children: [
+    children: <Widget>[
       const PageHeader('Mi cuenta', subtitle: 'Modo demostración'),
       Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          children: [
+          children: <Widget>[
             const CircleAvatar(
               radius: 42,
               backgroundColor: green,
@@ -1243,7 +1200,7 @@ class ProfileScreen extends StatelessWidget {
             Card(
               elevation: 0,
               child: Column(
-                children: [
+                children: <Widget>[
                   ListTile(
                     leading: const Icon(Icons.business_outlined),
                     title: const Text('Cambiar perfil'),
@@ -1264,7 +1221,7 @@ class ProfileScreen extends StatelessWidget {
                     leading: const Icon(Icons.admin_panel_settings_outlined),
                     title: const Text('Resumen de coordinación'),
                     subtitle: Text(
-                      '${store.tickets.length} solicitudes · ${store.tickets.where((t) => t.urgency == Urgency.critical).length} críticas',
+                      '${store.tickets.length} solicitudes · ${store.tickets.where((HelpTicket t) => t.urgency == Urgency.critical).length} críticas',
                     ),
                     trailing: const Icon(Icons.chevron_right),
                   ),
@@ -1314,7 +1271,7 @@ class InfoRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
-      children: [
+      children: <Widget>[
         Icon(icon, color: green),
         const SizedBox(width: 10),
         Text(text),
@@ -1341,3 +1298,5 @@ Color urgencyColor(Urgency u) => switch (u) {
   Urgency.medium => const Color(0xFF1565C0),
   Urgency.low => green,
 };
+
+*/

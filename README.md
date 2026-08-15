@@ -34,3 +34,6 @@ El código nativo está configurado para Android e iOS con el identificador `co.
 ## Arquitectura siguiente para producción
 
 La app debe conectarse a una API segura con PostgreSQL. Los permisos y cambios de estado deben validarse en el servidor. Fotografías deben almacenarse fuera de la base de datos y la dirección exacta solo debe entregarse a roles autorizados. El estado actual es un cliente móvil funcional con repositorio local en memoria, adecuado para validación de experiencia, no para operar una emergencia real sin el backend.
+
+
+## Pw61STc9iCzvFa6A
