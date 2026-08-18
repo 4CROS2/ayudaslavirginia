@@ -1,4 +1,5 @@
-import 'package:ayudas_la_virginia/src/core/entities/status.dart';
+import 'package:core_foundation/src/entities/status.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
 

@@ -6,6 +6,6 @@ final GetIt sl = GetIt.instance;
 
 Future<void> initializeContainer() async {
   initializeHomeContainer();
-  
-  sl.registerFactory<AppCubit>(() => AppCubit());
+
+  sl.registerLazySingleton<AppCubit>(() => AppCubit());
 }
